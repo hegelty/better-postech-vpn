@@ -25,6 +25,7 @@ sed -i 's|http://ftp.gnu.org|https://ftp.gnu.org|g; s|http://www.lysator.liu.se|
 sed -i 's/--disable-symvers$/--disable-symvers --disable-nls/' "$src/android/Makefile"
 export GIT_DIR="$src/.git"
 make -C "$src/android" -j"${JOBS:-4}" ARCH="$arch" NDK="$ndk" \
+    BINDIR="$src/android/$triplet/sysroot/usr/bin" \
     EXTRA_LDFLAGS="-Wl,-z,max-page-size=16384" openconnect
 out="$root/build/generated"
 install -Dm644 "$src/android/$triplet/out/lib/libopenconnect.so" "$out/jniLibs/$abi/libopenconnect.so"
