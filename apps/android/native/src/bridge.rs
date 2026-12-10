@@ -376,6 +376,35 @@ fn dest(packet: &[u8]) -> Option<IpAddr> {
     }
 }
 
+fn dns_transport(frame: &[u8]) -> bool {
+    use netstack_smoltcp::smoltcp::wire::{
+        IpProtocol, IpVersion, Ipv4Packet, Ipv6Packet, TcpPacket, UdpPacket,
+    };
+    let (protocol, payload) = match IpVersion::of_packet(frame) {
+        Ok(IpVersion::Ipv4) => {
+            let Ok(ip) = Ipv4Packet::new_checked(frame) else {
+                return false;
+            };
+            if ip.frag_offset() != 0 || ip.more_frags() {
+                return false;
+            }
+            (ip.next_header(), ip.payload())
+        }
+        Ok(IpVersion::Ipv6) => {
+            let Ok(ip) = Ipv6Packet::new_checked(frame) else {
+                return false;
+            };
+            (ip.next_header(), ip.payload())
+        }
+        _ => return false,
+    };
+    match protocol {
+        IpProtocol::Udp => UdpPacket::new_checked(payload).is_ok_and(|udp| udp.dst_port() == 53),
+        IpProtocol::Tcp => TcpPacket::new_checked(payload).is_ok_and(|tcp| tcp.dst_port() == 53),
+        _ => false,
+    }
+}
+
 async fn read_tun(fd: &AsyncFd<File>, buf: &mut [u8]) -> io::Result<usize> {
     loop {
         let mut ready = fd.readable().await?;
@@ -396,11 +425,14 @@ fn write_tun(fd: &AsyncFd<File>, packet: &[u8]) -> io::Result<()> {
 }
 
 fn resolver(r: &Request, learn: &mpsc::Sender<Claim>) -> io::Result<Arc<Resolver>> {
+    let policy = policy(r).map_err(io::Error::other)?;
+    let plan = plan_routes(&policy, &r.input());
     Ok(Arc::new(Resolver {
-        policy: policy(r).map_err(io::Error::other)?,
+        policy,
         vpn: r
             .vpn_dns
             .iter()
+            .filter(|ip| plan.routes_through_tunnel(**ip))
             .map(|ip| SocketAddr::new(*ip, 53))
             .collect(),
         direct: r.direct_dns.clone(),
@@ -475,6 +507,7 @@ async fn run(
                 let packet = &out[..n?];
                 if packet.is_empty() { return Err(io::Error::other("TUN closed")); }
                 if dest(packet) == Some(dns) {
+                    if !dns_transport(packet) { continue; }
                     // A saturated DNS queue must not stall tunnel traffic or prevent cancellation.
                     if let Some(result) = stack_in.send(packet.to_vec()).now_or_never() { result?; }
                 } else if let Err(e) = peer.try_send(packet) && e.kind() != io::ErrorKind::WouldBlock { return Err(e); }

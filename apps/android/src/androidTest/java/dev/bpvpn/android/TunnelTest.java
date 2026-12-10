@@ -113,7 +113,57 @@ public class TunnelTest {
             Routes.update(config.put("include", "198.51.100.0/24").toString());
             assertEquals(Boolean.TRUE, installed.poll(15, TimeUnit.SECONDS));
             expectDatagram(cm, peer, "198.51.100.9");
+            checkVirtualDns(cm);
         } finally { Routes.stop(); }
+    }
+
+    private static void checkVirtualDns(ConnectivityManager cm) throws Exception {
+        InetAddress dns = null;
+        for (Network net : cm.getAllNetworks()) {
+            NetworkCapabilities caps = cm.getNetworkCapabilities(net);
+            android.net.LinkProperties link = cm.getLinkProperties(net);
+            if (caps != null && caps.hasTransport(NetworkCapabilities.TRANSPORT_VPN)
+                    && link != null && !link.getDnsServers().isEmpty()) dns = link.getDnsServers().get(0);
+        }
+        assertNotNull(dns);
+        // The shared DoH canary has a local NXDOMAIN answer; no external resolver is needed.
+        java.io.ByteArrayOutputStream bytes = new java.io.ByteArrayOutputStream();
+        java.io.DataOutputStream query = new java.io.DataOutputStream(bytes);
+        for (int field : new int[]{0x1234, 0x0100, 1, 0, 0, 0}) query.writeShort(field);
+        for (String label : new String[]{"use-application-dns", "net"}) {
+            query.writeByte(label.length());
+            query.writeBytes(label);
+        }
+        query.writeByte(0);
+        query.writeShort(1);
+        query.writeShort(1);
+        byte[] wire = bytes.toByteArray();
+        try (DatagramSocket socket = new DatagramSocket()) {
+            socket.setSoTimeout(5000);
+            socket.send(new DatagramPacket(wire, wire.length, dns, 53));
+            DatagramPacket response = new DatagramPacket(new byte[512], 512);
+            socket.receive(response);
+            assertDnsAnswer(response.getData());
+        }
+        try (java.net.Socket tcp = new java.net.Socket()) {
+            tcp.connect(new java.net.InetSocketAddress(dns, 53), 5000);
+            tcp.setSoTimeout(5000);
+            java.io.DataOutputStream out = new java.io.DataOutputStream(tcp.getOutputStream());
+            out.writeShort(wire.length);
+            out.write(wire);
+            java.io.DataInputStream in = new java.io.DataInputStream(tcp.getInputStream());
+            byte[] reply = new byte[in.readUnsignedShort()];
+            in.readFully(reply);
+            assertDnsAnswer(reply);
+        }
+    }
+
+    private static void assertDnsAnswer(byte[] reply) {
+        assertTrue(reply.length >= 12);
+        assertEquals(0x12, reply[0]);
+        assertEquals(0x34, reply[1]);
+        assertEquals(0x80, reply[2] & 0x80);
+        assertEquals(3, reply[3] & 0x0f);
     }
 
     private static void expectDatagram(ConnectivityManager cm, ParcelFileDescriptor peer, String host) throws Exception {
