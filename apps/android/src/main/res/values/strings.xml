@@ -1,0 +1,24 @@
+<resources>
+    <string name="disconnected">Disconnected</string>
+    <string name="connecting">Connecting…</string>
+    <string name="connected">Connected</string>
+    <string name="disconnecting">Disconnecting…</string>
+    <string name="connect">Sign in and connect</string>
+    <string name="disconnect">Disconnect</string>
+    <string name="channel">VPN connection</string>
+    <string name="full">Route all traffic through the VPN</string>
+    <string name="campus">Include campus IPs (141.223.0.0/16)</string>
+    <string name="include">Additional domains or IP prefixes to include</string>
+    <string name="exclude">Domains or IP prefixes to exclude</string>
+    <string name="cidr_hint">e.g. *.example.org or 192.0.2.0/24</string>
+    <string name="invalid_rule">Check your routing rules</string>
+    <string name="permission_failed">Android VPN permission is required to connect.</string>
+    <string name="login_failed">Could not load the university sign-in page. Check your network and try again.</string>
+    <string name="connection_failed">VPN session ended. Sign in again to reconnect.</string>
+    <string name="cert_failed">VPN server certificate verification failed.</string>
+    <string name="interface_failed">Could not apply the VPN address, DNS or routes.</string>
+    <string name="campus_domain">Include campus domains (*.postech.ac.kr)</string>
+    <string name="apply">Apply routing settings</string>
+    <string name="saved">Routing settings saved</string>
+    <string name="traffic">Received %1$s · Sent %2$s</string>
+</resources>

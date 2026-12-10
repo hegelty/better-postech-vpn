@@ -10,6 +10,7 @@ everything else direct (**split tunneling**).
 
 - **Split tunneling** by default (`141.223.0.0/16`, `*.postech.ac.kr`) with custom
   domain/CIDR rules; optional full tunnel.
+- **Android app** (Android 8+, arm64 and x86_64) with native VPN consent and the shared Rust routing engine. [Build and test the Android app](docs/android.md).
 - **Desktop app** (Windows/macOS/Linux, Tauri 2 + React) and **CLI** (`pvpn`).
 - Sign in with your POSTECH ID and password. No telemetry, no external backend.
 
@@ -56,4 +57,4 @@ Real HEMOS auth is verified manually — see [`docs/`](docs/).
 
 [Apache-2.0](LICENSE). Third-party notices in
 [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md); fonts under OFL-1.1;
-OpenConnect (LGPL-2.1) runs as a separate process.
+Desktop builds run OpenConnect as a separate process. Android loads its LGPL JNI library. [Android dependency notices](docs/android.md#third-party-code).

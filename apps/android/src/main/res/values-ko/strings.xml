@@ -1,0 +1,24 @@
+<resources>
+    <string name="disconnected">연결 해제됨</string>
+    <string name="connecting">연결 중…</string>
+    <string name="connected">연결됨</string>
+    <string name="disconnecting">연결 해제 중…</string>
+    <string name="connect">로그인하고 연결</string>
+    <string name="disconnect">연결 해제</string>
+    <string name="channel">VPN 연결</string>
+    <string name="full">모든 트래픽을 VPN으로 보내기</string>
+    <string name="campus">교내 IP 포함 (141.223.0.0/16)</string>
+    <string name="include">VPN에 추가할 도메인 또는 IP 대역</string>
+    <string name="exclude">VPN에서 제외할 도메인 또는 IP 대역</string>
+    <string name="cidr_hint">예: *.example.org 또는 192.0.2.0/24</string>
+    <string name="invalid_rule">라우팅 규칙을 확인해 주세요</string>
+    <string name="permission_failed">연결하려면 Android VPN 권한이 필요합니다.</string>
+    <string name="login_failed">학교 로그인 페이지를 열 수 없습니다. 네트워크를 확인한 후 다시 시도해 주세요.</string>
+    <string name="connection_failed">VPN 세션이 종료되었습니다. 다시 로그인하여 연결해 주세요.</string>
+    <string name="cert_failed">VPN 서버 인증서를 검증할 수 없습니다.</string>
+    <string name="interface_failed">VPN 주소, DNS 또는 경로를 적용할 수 없습니다.</string>
+    <string name="campus_domain">교내 도메인 포함 (*.postech.ac.kr)</string>
+    <string name="apply">라우팅 설정 적용</string>
+    <string name="saved">라우팅 설정을 저장했습니다</string>
+    <string name="traffic">수신 %1$s · 송신 %2$s</string>
+</resources>

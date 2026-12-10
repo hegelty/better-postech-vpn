@@ -19,7 +19,10 @@ directories.workspace = true
 tracing.workspace = true
 tokio = { workspace = true, optional = true }
 
+hickory-proto = { version = "0.26", optional = true }
+
 [features]
+dns = ["dep:hickory-proto", "dep:tokio"]
 default = []
 transport = ["dep:tokio"]
 

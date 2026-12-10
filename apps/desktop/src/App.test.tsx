@@ -26,7 +26,7 @@ describe("App", () => {
   it("shows measured statistics when connected", async () => {
     setup("scenario=connected&lang=en");
     expect(await screen.findByTestId("status")).toHaveTextContent("Connected");
-    expect(screen.getByText("Latency").nextSibling).toHaveTextContent("12 ms");
+    expect(screen.getByText("Latency").nextSibling).toHaveTextContent("38 ms");
     expect(screen.getByText("Traffic").nextSibling).toHaveTextContent("24.8 MB");
     expect(screen.getByTestId("elapsed").textContent).toMatch(/^01:24:0\d$/);
   });

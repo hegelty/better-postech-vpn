@@ -8,14 +8,15 @@
 //! addresses are routed *before* the answer is returned to the application,
 //! so the first connection already takes the intended path.
 
-use std::net::{IpAddr, Ipv4Addr, Ipv6Addr, SocketAddr};
+use std::net::{IpAddr, SocketAddr};
 use std::sync::{Arc, RwLock};
 use std::time::{Duration, Instant};
 
 use hickory_proto::op::{Message, Query};
-use hickory_proto::rr::{Name, RData, RecordType};
-use hickory_proto::serialize::binary::BinEncodable;
-use pvpn_core::dynamic::{DnsData, DnsRecord, resolve_chain};
+use hickory_proto::rr::{Name, RecordType};
+pub use pvpn_core::dns::{DOH_CANARY, forward, records};
+use pvpn_core::dns::{error_response, forward_udp};
+use pvpn_core::dynamic::resolve_chain;
 use pvpn_core::policy::RoutingPolicy;
 use pvpn_core::rules::{RuleAction, normalize_query_name};
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
@@ -23,10 +24,6 @@ use tokio::net::{TcpListener, TcpStream, UdpSocket};
 use tokio::sync::{mpsc, oneshot};
 use tokio::task::JoinHandle;
 
-/// Firefox checks this name before enabling DNS over HTTPS by default.
-/// Answering NXDOMAIN keeps Firefox on system DNS so domain rules apply.
-pub const DOH_CANARY: &str = "use-application-dns.net";
-const UDP_TIMEOUT: Duration = Duration::from_millis(2500);
 const LEARN_TIMEOUT: Duration = Duration::from_millis(1500);
 
 #[derive(Debug, Clone)]
@@ -133,27 +130,6 @@ async fn serve_tcp(
     }
 }
 
-/// Builds a minimal response with the given RCODE, echoing the question.
-fn error_response(query: &[u8], rcode: u8) -> Option<Vec<u8>> {
-    if query.len() < 12 {
-        return None;
-    }
-    let mut r = query.to_vec();
-    r[2] = 0x80 | (query[2] & 0x79); // QR=1, keep opcode and RD
-    r[3] = 0x80 | (rcode & 0x0f); // RA=1
-    // ANCOUNT, NSCOUNT, ARCOUNT = 0; drop everything after the question.
-    for b in &mut r[6..12] {
-        *b = 0;
-    }
-    let msg = Message::from_vec(query).ok()?;
-    let mut end = 12;
-    for q in &msg.queries {
-        end += q.name().to_bytes().ok()?.len() + 4;
-    }
-    r.truncate(end.min(r.len()));
-    Some(r)
-}
-
 pub(crate) async fn handle_query(
     query: &[u8],
     cfg: &RwLock<ProxyConfig>,
@@ -206,84 +182,6 @@ pub(crate) async fn handle_query(
     Some(resp)
 }
 
-/// Converts answer records into the protocol-independent form.
-pub fn records(msg: &Message) -> Vec<DnsRecord> {
-    msg.answers
-        .iter()
-        .filter_map(|r| {
-            let data = match &r.data {
-                RData::A(a) => DnsData::Address(IpAddr::V4(a.0)),
-                RData::AAAA(a) => DnsData::Address(IpAddr::V6(a.0)),
-                RData::CNAME(c) => DnsData::Cname(c.0.to_ascii()),
-                _ => return None,
-            };
-            Some(DnsRecord {
-                name: r.name.to_ascii(),
-                ttl: r.ttl,
-                data,
-            })
-        })
-        .collect()
-}
-
-/// Forwards a raw query to the first server that answers.
-pub async fn forward(query: &[u8], servers: &[SocketAddr]) -> Option<Vec<u8>> {
-    for server in servers {
-        if let Some(resp) = forward_udp(query, *server).await {
-            let truncated = resp.len() > 2 && resp[2] & 0x02 != 0;
-            if truncated && let Some(full) = forward_tcp(query, *server).await {
-                return Some(full);
-            }
-            return Some(resp);
-        }
-    }
-    None
-}
-
-async fn forward_udp(query: &[u8], server: SocketAddr) -> Option<Vec<u8>> {
-    let bind: SocketAddr = if server.is_ipv4() {
-        (Ipv4Addr::UNSPECIFIED, 0).into()
-    } else {
-        (Ipv6Addr::UNSPECIFIED, 0).into()
-    };
-    let sock = UdpSocket::bind(bind).await.ok()?;
-    sock.connect(server).await.ok()?;
-    sock.send(query).await.ok()?;
-    let mut buf = vec![0u8; 65535];
-    let deadline = Instant::now() + UDP_TIMEOUT;
-    loop {
-        let remaining = deadline.checked_duration_since(Instant::now())?;
-        let n = tokio::time::timeout(remaining, sock.recv(&mut buf))
-            .await
-            .ok()?
-            .ok()?;
-        // Accept only a reply with the same transaction id.
-        if n >= 12 && buf[..2] == query[..2] {
-            buf.truncate(n);
-            return Some(buf);
-        }
-    }
-}
-
-async fn forward_tcp(query: &[u8], server: SocketAddr) -> Option<Vec<u8>> {
-    let mut s = tokio::time::timeout(UDP_TIMEOUT, TcpStream::connect(server))
-        .await
-        .ok()?
-        .ok()?;
-    s.write_u16(query.len() as u16).await.ok()?;
-    s.write_all(query).await.ok()?;
-    let len = tokio::time::timeout(UDP_TIMEOUT, s.read_u16())
-        .await
-        .ok()?
-        .ok()? as usize;
-    let mut buf = vec![0u8; len];
-    tokio::time::timeout(UDP_TIMEOUT, s.read_exact(&mut buf))
-        .await
-        .ok()?
-        .ok()?;
-    Some(buf)
-}
-
 /// Builds a recursive query.
 pub fn build_query(name: &str, rtype: RecordType) -> Option<Vec<u8>> {
     let mut id = [0u8; 2];
@@ -324,8 +222,8 @@ pub async fn probe_latency(server: SocketAddr) -> Option<u32> {
 mod tests {
     use super::*;
     use hickory_proto::op::{MessageType, ResponseCode};
-    use hickory_proto::rr::Record;
     use hickory_proto::rr::rdata::{A, CNAME};
+    use hickory_proto::rr::{RData, Record};
     use pvpn_core::config::Config;
 
     /// A tiny authoritative-ish server answering from a fixed table.
@@ -423,7 +321,7 @@ mod tests {
         let r = Message::from_vec(&handle_query(&q, &cfg, &tx).await.unwrap()).unwrap();
         assert_eq!(
             records(&r)[0].data,
-            DnsData::Address("203.0.113.9".parse().unwrap())
+            pvpn_core::dynamic::DnsData::Address("203.0.113.9".parse().unwrap())
         );
         // Unmatched name: system resolver, nothing learned.
         let q = build_query("www.example.org", RecordType::A).unwrap();
@@ -490,7 +388,7 @@ mod tests {
         let got = resolve("a.postech.ac.kr", &[addr]).await;
         assert_eq!(got, vec![("141.223.1.1".parse().unwrap(), 30)]);
         let q = build_query("a.postech.ac.kr", RecordType::A).unwrap();
-        let tcp = forward_tcp(&q, addr).await.unwrap();
+        let tcp = pvpn_core::dns::forward_tcp(&q, addr, 0).await.unwrap();
         assert_eq!(records(&Message::from_vec(&tcp).unwrap()).len(), 1);
     }
 }

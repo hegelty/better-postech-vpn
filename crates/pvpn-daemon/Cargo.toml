@@ -9,7 +9,7 @@ authors.workspace = true
 publish.workspace = true
 
 [dependencies]
-pvpn-core = { workspace = true, features = ["transport"] }
+pvpn-core = { workspace = true, features = ["transport", "dns"] }
 anyhow.workspace = true
 thiserror.workspace = true
 serde.workspace = true
