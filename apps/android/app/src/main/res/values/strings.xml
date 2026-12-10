@@ -1,0 +1,22 @@
+<resources>
+    <string name="app_name">Better POSTECH VPN</string>
+    <string name="server">vpn.postech.ac.kr</string>
+    <string name="routes">VPN으로 보낼 트래픽</string>
+    <string name="campus">캠퍼스 IPv4 대역 (141.223.0.0/16)</string>
+    <string name="full">모든 IPv4 트래픽</string>
+    <string name="campus_hint">학교 DNS가 제공되면 DNS 요청도 VPN을 사용합니다. 그 외 트래픽은 기존 네트워크를 사용합니다.</string>
+    <string name="full_hint">모든 IPv4 트래픽을 학교 VPN으로 보냅니다. 연결 중 IPv6는 차단됩니다.</string>
+    <string name="connect">학교 계정으로 연결</string>
+    <string name="disconnect">연결 해제</string>
+    <string name="idle">연결 안 됨</string>
+    <string name="connecting">VPN 연결 중…</string>
+    <string name="connected">VPN 연결됨</string>
+    <string name="stopping">연결 해제 중…</string>
+    <string name="no_permission">VPN 사용 권한이 필요합니다.</string>
+    <string name="login_failed">학교 로그인 페이지를 열 수 없습니다. 네트워크와 서버 주소를 확인해 주세요.</string>
+    <string name="expired">로그인 세션이 만료되었습니다. 다시 로그인해 주세요.</string>
+    <string name="tunnel_failed">VPN 연결에 실패했습니다. 네트워크를 확인한 후 다시 로그인해 주세요.</string>
+    <string name="certificate_failed">VPN 서버의 인증서를 확인할 수 없습니다.</string>
+    <string name="route_failed">Android에서 VPN 주소 또는 경로를 설정할 수 없습니다.</string>
+    <string name="channel">VPN 연결 상태</string>
+</resources>

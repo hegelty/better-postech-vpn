@@ -1,0 +1,24 @@
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="match_parent" android:fitsSystemWindows="true">
+    <LinearLayout android:orientation="vertical" android:padding="24dp"
+        android:layout_width="match_parent" android:layout_height="wrap_content">
+        <TextView android:text="@string/app_name" android:textSize="30sp" android:textStyle="bold"
+            android:layout_width="match_parent" android:layout_height="wrap_content"/>
+        <TextView android:text="@string/server" android:textSize="16sp"
+            android:layout_width="match_parent" android:layout_height="wrap_content"/>
+        <TextView android:id="@+id/status" android:accessibilityLiveRegion="polite"
+            android:textSize="22sp" android:textColor="#8B1240" android:layout_marginTop="40dp"
+            android:layout_width="match_parent" android:layout_height="wrap_content"/>
+        <Button android:id="@+id/action" android:layout_marginTop="12dp"
+            android:layout_width="match_parent" android:layout_height="wrap_content"/>
+        <TextView android:text="@string/routes" android:labelFor="@id/routes" android:textStyle="bold"
+            android:layout_marginTop="32dp" android:layout_width="match_parent" android:layout_height="wrap_content"/>
+        <RadioGroup android:id="@+id/routes" android:layout_width="match_parent" android:layout_height="wrap_content">
+            <RadioButton android:id="@+id/campus" android:text="@string/campus" android:minHeight="48dp"
+                android:layout_width="match_parent" android:layout_height="wrap_content"/>
+            <RadioButton android:id="@+id/full" android:text="@string/full" android:minHeight="48dp"
+                android:layout_width="match_parent" android:layout_height="wrap_content"/>
+        </RadioGroup>
+        <TextView android:id="@+id/hint" android:layout_width="match_parent" android:layout_height="wrap_content"/>
+    </LinearLayout>
+</ScrollView>

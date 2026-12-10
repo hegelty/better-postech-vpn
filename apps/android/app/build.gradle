@@ -1,0 +1,33 @@
+plugins {
+    id 'com.android.application' version '8.9.2'
+}
+
+android {
+    namespace 'kr.ac.postech.bettervpn'
+    compileSdk 35
+
+    defaultConfig {
+        applicationId 'io.github.hegelty.betterpostechvpn'
+        minSdk 26
+        targetSdk 35
+        versionCode 1
+        versionName '0.1.0'
+    }
+    sourceSets.main {
+        java.srcDir '../.native/java'
+        jniLibs.srcDir '../.native/jniLibs'
+        assets.srcDir '../.native/assets'
+    }
+}
+
+tasks.register('verifyOpenConnect') {
+    doLast {
+        def binaries = ['arm64-v8a', 'x86_64'].collect { rootProject.file(".native/jniLibs/${it}/libopenconnect.so") }
+        if (!binaries.every { it.isFile() }) {
+            throw new GradleException('Run ./build-native.sh from apps/android first.')
+        }
+    }
+}
+tasks.named('preBuild').configure { dependsOn 'verifyOpenConnect' }
+
+dependencies { testImplementation "junit:junit:4.13.2" }

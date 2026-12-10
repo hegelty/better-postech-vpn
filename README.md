@@ -11,11 +11,13 @@ everything else direct (**split tunneling**).
 - **Split tunneling** by default (`141.223.0.0/16`, `*.postech.ac.kr`) with custom
   domain/CIDR rules; optional full tunnel.
 - **Desktop app** (Windows/macOS/Linux, Tauri 2 + React) and **CLI** (`pvpn`).
+- **Android app** (Android 8+, ARM64 and x86-64) with campus IPv4 or full IPv4 routing.
+  See the [Android build and install guide](apps/android/README.md).
 - Sign in with your POSTECH ID and password. No telemetry, no external backend.
 
 ## Install
 
-Grab the installers from
+Grab the desktop installers from
 [**Releases**](https://github.com/franknoh/better-postech-vpn/releases/latest),
 or build from source. The Windows installer bundles OpenConnect; the Linux
 packages pull it in as a dependency; on macOS run `brew install openconnect`.
@@ -56,4 +58,5 @@ Real HEMOS auth is verified manually — see [`docs/`](docs/).
 
 [Apache-2.0](LICENSE). Third-party notices in
 [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md); fonts under OFL-1.1;
-OpenConnect (LGPL-2.1) runs as a separate process.
+the desktop app runs OpenConnect (LGPL-2.1) as a separate process. The Android
+app loads its JNI library and includes the native dependency licenses in the APK.
