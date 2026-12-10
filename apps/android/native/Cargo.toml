@@ -1,0 +1,22 @@
+[package]
+name = "pvpn-android"
+description = "Android JNI adapter for the shared VPN routing policy"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+pvpn-core = { workspace = true, features = ["dns"] }
+ipnet.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+jni = "0.21"
+futures-util = { version = "0.3", features = ["sink"] }
+netstack-smoltcp = "0.2.5"
+hickory-proto = "0.26"
+tokio.workspace = true

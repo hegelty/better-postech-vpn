@@ -1,0 +1,37 @@
+plugins { id 'com.android.application' version '8.9.1' }
+
+android {
+    namespace 'dev.bpvpn.android'
+    compileSdk 35
+    defaultConfig {
+        applicationId 'dev.bpvpn.android'
+        minSdk 26
+        targetSdk 35
+        versionCode 1
+        testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
+        versionName '0.1.0'
+    }
+    sourceSets.main {
+        java.srcDir 'build/generated/java'
+        jniLibs.srcDir 'build/generated/jniLibs'
+        assets.srcDir 'build/generated/assets'
+    }
+}
+
+tasks.register('checkNativeLibraries') {
+    doLast {
+        def abis = file('build/generated/jniLibs').listFiles()?.findAll { it.directory }
+        if (!abis) throw new GradleException('Build native libraries first. See docs/android.md.')
+        abis.each { dir ->
+            ['libopenconnect.so', 'libpvpn_android.so'].each { library ->
+                if (!new File(dir, library).isFile()) throw new GradleException("Missing ${dir.name}/${library}")
+            }
+        }
+    }
+}
+tasks.named('preBuild') { dependsOn 'checkNativeLibraries' }
+
+dependencies {
+    androidTestImplementation 'androidx.test.ext:junit:1.2.1'
+    androidTestImplementation 'androidx.test:runner:1.6.2'
+}

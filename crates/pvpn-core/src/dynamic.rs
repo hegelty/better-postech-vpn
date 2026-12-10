@@ -162,6 +162,21 @@ impl DynamicRoutes {
         before != self.effective()
     }
 
+    /// Re-evaluate cached DNS answers after a policy edit, preserving their original expiry.
+    pub fn reclassify(&mut self, policy: &crate::policy::RoutingPolicy) {
+        for names in self.claims.values_mut() {
+            names.retain(|name, claim| {
+                let Some(matched) = policy.match_domain(name) else {
+                    return false;
+                };
+                claim.rule_id = matched.rule_id;
+                claim.action = matched.action;
+                true
+            });
+        }
+        self.claims.retain(|_, names| !names.is_empty());
+    }
+
     pub fn clear(&mut self) {
         self.claims.clear();
     }

@@ -11,6 +11,8 @@
 //! * connection state, error codes and the local IPC protocol ([`state`], [`ipc`]).
 
 pub mod config;
+#[cfg(feature = "dns")]
+pub mod dns;
 pub mod dynamic;
 pub mod ipc;
 pub mod paths;
